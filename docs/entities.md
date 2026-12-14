@@ -149,7 +149,13 @@ for _, v := range values {
 	fmt.Printf("%s = %s\n", v.Value, v.Label)
 }
 
+// User-defined fields, with the picklist values of those that have them
 udfs, err := metadata.GetUDFs(ctx, client, "Tickets")
+for _, u := range udfs {
+	if u.IsPickList {
+		fmt.Printf("%s: %d values\n", u.Name, len(u.PickListValues))
+	}
+}
 
 info, err := metadata.GetEntityInfo(ctx, client, "Tickets")
 fmt.Printf("canCreate=%v canQuery=%v\n", info.CanCreate, info.CanQuery)

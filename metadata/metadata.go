@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 
@@ -36,11 +37,48 @@ type PickListValue struct {
 	IsSystem    bool   `json:"isSystem,omitempty"`
 }
 
+// UDFInfo describes a user-defined field of an entity.
+//
+// The swagger model of the endpoint (UserDefinedFieldInformationResultModel,
+// item Field) names the data type "type". The fixtures of this module use
+// "dataType", so UnmarshalJSON reads both and prefers "dataType". Which key the
+// live API sends is NOT MEASURED. Marshalling writes "dataType" only.
 type UDFInfo struct {
-	Name       string `json:"name"`
-	Label      string `json:"label"`
-	Type       string `json:"dataType"`
-	IsRequired bool   `json:"isRequired"`
+	Name  string `json:"name"`
+	Label string `json:"label"`
+	Type  string `json:"dataType"`
+	// Length is the maximum length of a string value, or 0 when Autotask
+	// reports none.
+	Length     int  `json:"length,omitempty"`
+	IsRequired bool `json:"isRequired"`
+	// IsPickList marks a field whose value is one of PickListValues.
+	IsPickList     bool            `json:"isPickList"`
+	PickListValues []PickListValue `json:"picklistValues,omitempty"`
+}
+
+// UnmarshalJSON decodes a UDFInfo. Type is the "dataType" member, or the "type"
+// member when "dataType" is absent or empty. Type is chosen from the members
+// present in data, so a receiver reused across decodes does not keep a stale
+// Type; when data has neither member, Type is left as it was.
+func (u *UDFInfo) UnmarshalJSON(data []byte) error {
+	type plain UDFInfo
+	aux := struct {
+		*plain
+		DataType *string `json:"dataType"`
+		TypeKey  *string `json:"type"`
+	}{plain: (*plain)(u)}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	switch {
+	case aux.DataType != nil && *aux.DataType != "":
+		u.Type = *aux.DataType
+	case aux.TypeKey != nil:
+		u.Type = *aux.TypeKey
+	case aux.DataType != nil:
+		u.Type = ""
+	}
+	return nil
 }
 
 type EntityInfo struct {
