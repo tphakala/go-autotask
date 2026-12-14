@@ -161,6 +161,7 @@ func TestUDFInfoUnmarshalReusedReceiver(t *testing.T) {
 	}{
 		{"type only replaces stale Type", `{"name":"a","type":"integer"}`, "integer"},
 		{"dataType wins over type", `{"name":"a","dataType":"date","type":"integer"}`, "date"},
+		{"empty dataType with type replaces stale Type", `{"name":"a","dataType":"","type":"integer"}`, "integer"},
 		{"empty dataType without type clears Type", `{"name":"a","dataType":""}`, ""},
 		{"neither member keeps Type", `{"name":"a"}`, "string"},
 	}
