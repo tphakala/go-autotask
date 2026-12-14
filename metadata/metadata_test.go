@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	autotask "github.com/tphakala/go-autotask"
@@ -59,26 +60,62 @@ func TestGetFields(t *testing.T) {
 }
 
 func TestGetUDFs(t *testing.T) {
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_ = json.NewEncoder(w).Encode(map[string]any{ //nolint:errchkjson // test handler, encoding any is intentional
-			"fields": []any{
-				map[string]any{
-					"name": "CustomField1", "label": "Custom Field 1",
-					"dataType": "string", "isRequired": false,
+	tests := []struct {
+		name    string
+		body    string
+		want    []UDFInfo
+		wantErr bool
+	}{
+		{
+			name: "swagger shaped item with type key and picklist",
+			body: `{"fields":[{"name":"Tier","label":"Support Tier","type":"integer","length":8,
+				"isRequired":true,"isPickList":true,
+				"picklistValues":[
+					{"value":"1","label":"Gold","isActive":true,"sortOrder":1},
+					{"value":"2","label":"Silver","isActive":false,"sortOrder":2}]}]}`,
+			want: []UDFInfo{{
+				Name: "Tier", Label: "Support Tier", Type: "integer", Length: 8,
+				IsRequired: true, IsPickList: true,
+				PickListValues: []PickListValue{
+					{Value: "1", Label: "Gold", IsActive: true, SortOrder: 1},
+					{Value: "2", Label: "Silver", IsActive: false, SortOrder: 2},
 				},
-			},
+			}},
+		},
+		{
+			name: "dataType key without picklist",
+			body: `{"fields":[{"name":"CustomField1","label":"Custom Field 1","dataType":"string","isRequired":false}]}`,
+			want: []UDFInfo{{Name: "CustomField1", Label: "Custom Field 1", Type: "string"}},
+		},
+		{
+			name:    "member of the wrong JSON type is an error",
+			body:    `{"fields":[{"name":"CustomField1","dataType":"string","length":"long"}]}`,
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/v1.0/Tickets/entityInformation/userDefinedFields" {
+					t.Errorf("unexpected path: %s", r.URL.Path)
+				}
+				_, _ = w.Write([]byte(tt.body))
+			})
+			client := testClient(t, handler)
+			got, err := GetUDFs(t.Context(), client, "Tickets")
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("udfs = %+v; want an error", got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("udfs = %+v; want %+v", got, tt.want)
+			}
 		})
-	})
-	client := testClient(t, handler)
-	udfs, err := GetUDFs(t.Context(), client, "Tickets")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(udfs) != 1 {
-		t.Fatalf("udfs = %d; want 1", len(udfs))
-	}
-	if udfs[0].Name != "CustomField1" {
-		t.Fatalf("name = %q; want CustomField1", udfs[0].Name)
 	}
 }
 

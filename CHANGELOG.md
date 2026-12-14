@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`metadata.UDFInfo` carries picklist data** (#89): `Length`, `IsPickList` and `PickListValues` hold what the user-defined fields endpoint reports for a field, as `metadata.FieldInfo` does. `autotasktest.UDFInfoResponse` has the same three fields, with the new exported `autotasktest.PickListValueResponse`, so `WithEntityMetadata` can serve a picklist user-defined field.
+
+### Fixed
+
+- **`metadata.GetUDFs` left `Type` empty when the item names it `type`** (#89). The endpoint's swagger model calls the key `type`, and `UDFInfo` read only `dataType`. `UDFInfo` now reads `type` when `dataType` is absent or empty. Which key the live API sends is not verified. Marshalling is unchanged and writes `dataType`.
+
 ## [1.12.0] - 2026-11-24
 
 ### Added

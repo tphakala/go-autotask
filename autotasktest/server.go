@@ -111,10 +111,21 @@ type FieldInfoResponse struct {
 
 // UDFInfoResponse is exported for use with WithEntityMetadata.
 type UDFInfoResponse struct {
-	Name       string `json:"name"`
-	Label      string `json:"label"`
-	DataType   string `json:"dataType"`
-	IsRequired bool   `json:"isRequired"`
+	Name           string                  `json:"name"`
+	Label          string                  `json:"label"`
+	DataType       string                  `json:"dataType"`
+	Length         int                     `json:"length,omitempty"`
+	IsRequired     bool                    `json:"isRequired"`
+	IsPickList     bool                    `json:"isPickList"`
+	PickListValues []PickListValueResponse `json:"picklistValues,omitempty"`
+}
+
+// PickListValueResponse is exported for use with WithEntityMetadata.
+type PickListValueResponse struct {
+	Value     string `json:"value"`
+	Label     string `json:"label"`
+	IsActive  bool   `json:"isActive"`
+	SortOrder int    `json:"sortOrder,omitempty"`
 }
 
 // NewServer creates a new TestServer and a Client pointed at it.

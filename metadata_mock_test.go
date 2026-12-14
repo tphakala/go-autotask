@@ -1,6 +1,7 @@
 package autotask_test
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/tphakala/go-autotask/autotasktest"
@@ -103,7 +104,14 @@ func TestMetadataGetUDFs(t *testing.T) {
 			nil,
 			[]autotasktest.UDFInfoResponse{
 				{Name: "CustomField1", Label: "Custom Field 1", DataType: "string", IsRequired: false},
-				{Name: "CustomField2", Label: "Custom Field 2", DataType: "integer", IsRequired: true},
+				{
+					Name: "CustomField2", Label: "Custom Field 2", DataType: "integer", IsRequired: true,
+					IsPickList: true,
+					PickListValues: []autotasktest.PickListValueResponse{
+						{Value: "1", Label: "Gold", IsActive: true, SortOrder: 1},
+						{Value: "2", Label: "Silver", SortOrder: 2},
+					},
+				},
 			},
 		),
 	)
@@ -132,6 +140,16 @@ func TestMetadataGetUDFs(t *testing.T) {
 	}
 	if !udfs[1].IsRequired {
 		t.Fatal("CustomField2 should be required")
+	}
+	if udfs[0].IsPickList || len(udfs[0].PickListValues) != 0 {
+		t.Fatalf("CustomField1 = %+v; want no picklist", udfs[0])
+	}
+	wantValues := []metadata.PickListValue{
+		{Value: "1", Label: "Gold", IsActive: true, SortOrder: 1},
+		{Value: "2", Label: "Silver", SortOrder: 2},
+	}
+	if !udfs[1].IsPickList || !reflect.DeepEqual(udfs[1].PickListValues, wantValues) {
+		t.Fatalf("CustomField2 picklist = %v %+v; want true %+v", udfs[1].IsPickList, udfs[1].PickListValues, wantValues)
 	}
 }
 
