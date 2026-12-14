@@ -103,7 +103,7 @@ func TestMetadataGetUDFs(t *testing.T) {
 			autotasktest.EntityInfoResponse{Name: "Companies"},
 			nil,
 			[]autotasktest.UDFInfoResponse{
-				{Name: "CustomField1", Label: "Custom Field 1", DataType: "string", IsRequired: false},
+				{Name: "CustomField1", Label: "Custom Field 1", DataType: "string", Length: 50, IsRequired: false},
 				{
 					Name: "CustomField2", Label: "Custom Field 2", DataType: "integer", IsRequired: true,
 					IsPickList: true,
@@ -131,6 +131,9 @@ func TestMetadataGetUDFs(t *testing.T) {
 	}
 	if udfs[0].IsRequired {
 		t.Fatal("CustomField1 should not be required")
+	}
+	if udfs[0].Length != 50 {
+		t.Fatalf("udfs[0].Length = %d; want 50", udfs[0].Length)
 	}
 	if udfs[1].Name != "CustomField2" {
 		t.Fatalf("udfs[1].Name = %q; want CustomField2", udfs[1].Name)

@@ -88,6 +88,21 @@ func TestGetUDFs(t *testing.T) {
 			want: []UDFInfo{{Name: "CustomField1", Label: "Custom Field 1", Type: "string"}},
 		},
 		{
+			name: "dataType wins when both keys are present",
+			body: `{"fields":[{"name":"CustomField1","dataType":"string","type":"integer"}]}`,
+			want: []UDFInfo{{Name: "CustomField1", Type: "string"}},
+		},
+		{
+			name: "empty dataType falls back to type",
+			body: `{"fields":[{"name":"CustomField1","dataType":"","type":"integer"}]}`,
+			want: []UDFInfo{{Name: "CustomField1", Type: "integer"}},
+		},
+		{
+			name: "neither key leaves Type empty",
+			body: `{"fields":[{"name":"CustomField1"}]}`,
+			want: []UDFInfo{{Name: "CustomField1"}},
+		},
+		{
 			name:    "member of the wrong JSON type is an error",
 			body:    `{"fields":[{"name":"CustomField1","dataType":"string","length":"long"}]}`,
 			wantErr: true,
@@ -114,6 +129,23 @@ func TestGetUDFs(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("udfs = %+v; want %+v", got, tt.want)
+			}
+			// Marshalling writes dataType, and never type.
+			for i := range got {
+				out, err := json.Marshal(got[i])
+				if err != nil {
+					t.Fatal(err)
+				}
+				var item map[string]any
+				if err := json.Unmarshal(out, &item); err != nil {
+					t.Fatal(err)
+				}
+				if dt, ok := item["dataType"]; !ok || dt != tt.want[i].Type {
+					t.Errorf("marshalled dataType = %v (present %v); want %q in %s", dt, ok, tt.want[i].Type, out)
+				}
+				if _, ok := item["type"]; ok {
+					t.Errorf("marshalled item has a type key: %s", out)
+				}
 			}
 		})
 	}
