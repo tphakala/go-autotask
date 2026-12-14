@@ -151,6 +151,32 @@ func TestGetUDFs(t *testing.T) {
 	}
 }
 
+// TestUDFInfoUnmarshalReusedReceiver pins that Type comes from the members of
+// the body being decoded, not from a value left in a reused receiver.
+func TestUDFInfoUnmarshalReusedReceiver(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want string
+	}{
+		{"type only replaces stale Type", `{"name":"a","type":"integer"}`, "integer"},
+		{"dataType wins over type", `{"name":"a","dataType":"date","type":"integer"}`, "date"},
+		{"empty dataType without type clears Type", `{"name":"a","dataType":""}`, ""},
+		{"neither member keeps Type", `{"name":"a"}`, "string"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			u := UDFInfo{Type: "string"}
+			if err := json.Unmarshal([]byte(tt.body), &u); err != nil {
+				t.Fatal(err)
+			}
+			if u.Type != tt.want {
+				t.Errorf("Type = %q, want %q", u.Type, tt.want)
+			}
+		})
+	}
+}
+
 func TestGetEntityInfo(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{ //nolint:errchkjson // test handler, encoding any is intentional

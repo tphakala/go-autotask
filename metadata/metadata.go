@@ -57,18 +57,26 @@ type UDFInfo struct {
 }
 
 // UnmarshalJSON decodes a UDFInfo. Type is the "dataType" member, or the "type"
-// member when "dataType" is absent or empty.
+// member when "dataType" is absent or empty. Type is chosen from the members
+// present in data, so a receiver reused across decodes does not keep a stale
+// Type; when data has neither member, Type is left as it was.
 func (u *UDFInfo) UnmarshalJSON(data []byte) error {
 	type plain UDFInfo
 	aux := struct {
 		*plain
-		TypeKey string `json:"type"`
+		DataType *string `json:"dataType"`
+		TypeKey  *string `json:"type"`
 	}{plain: (*plain)(u)}
 	if err := json.Unmarshal(data, &aux); err != nil {
 		return err
 	}
-	if u.Type == "" {
-		u.Type = aux.TypeKey
+	switch {
+	case aux.DataType != nil && *aux.DataType != "":
+		u.Type = *aux.DataType
+	case aux.TypeKey != nil:
+		u.Type = *aux.TypeKey
+	case aux.DataType != nil:
+		u.Type = ""
 	}
 	return nil
 }
